@@ -539,31 +539,46 @@ removeContainerId <- function(lk){
   )
 }
 
-
 fetchLanlMetadata <- function(lanl_id){
 
   url <- paste0("https://www.hiv.lanl.gov/mojo/immunology/api/v1/epitope/ab?", paste0("id=", lanl_id, collapse = "&"))
 
-  res <- tryCatch({
-    httr::GET(url)
-  }, error = function(e) {
-    if(grepl("SSL certificate problem: unable to get local issuer certificate", e$message))
-      stop("There was an error verifying the LANL SSL certificate. No metadata was retrieved.")
-  })
+  tryUrl <- function(url){
+    tryCatch({
+      httr::GET(url)
+    }, error = function(e) {
+      if(grepl("SSL certificate problem: unable to get local issuer certificate", e$message))
+        stop("There was an error verifying the LANL SSL certificate. No metadata was retrieved.")
+      if(grepl("Timeout was reached", e$message))
+        return(list(status=408))
+      return(list(status=-1))
+    })
+  }
+
+  res <- tryUrl(url)
 
   timeout <- 0
   while(res$status != 200 & timeout <= 5){
     Sys.sleep(1)
     timeout <- timeout + 1
-    res <- httr::GET(url)
+    res <- tryUrl(url)
   }
 
-  if(res$status == 200){
-    json <- fromJSON(content(res, as="text")[[1]])
-    return(data.table(json[["epitopes"]]))
-  } else {
-    return(paste0("No LANL metadata found at '", url, "'."))
+  if(res$status != 200){
+    stop(
+      sprintf(
+        "Error status %s. LANL antibody metadata fetch failed. Metadata may be available via a web browser at `https://www.hiv.lanl.gov`.",
+        ifelse(res$status == -1, "unknown", res$status)
+      )
+    )
   }
+
+  tryCatch(
+    json <- data.table(fromJSON(content(res, as="text")[[1]])[["epitopes"]]),
+    error = \(e) stop("LANL antibody metadata fetch failed. Could not parse return from LANL to JSON.")
+  )
+
+  return(data.table(json[["epitopes"]]))
 
 }
 

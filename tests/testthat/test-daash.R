@@ -106,7 +106,8 @@ test_that("DataSpaceDaash", {
     all(names(daash$datasets) %in% c("topCalls", "alignments", "sequences", "alleleSequences", "runInformation", "pdbAccession"))
   )
 
-  daash <- con$getDaash(con$availableMabs[mab_name_std %like% "VRC01",])
+  daash <- con$getDaash(con$availableMabs[mab_name_std %like% "VRC01"])
+
   expect_true(
     all(names(daash$datasets) %in% c("topCalls", "alignments", "sequences", "alleleSequences", "runInformation", "pdbAccession"))
   )

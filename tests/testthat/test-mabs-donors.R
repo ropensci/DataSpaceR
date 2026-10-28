@@ -109,23 +109,30 @@ test_that("DataSpaceMabs", {
     names(mixyes$datasets), c("NABMAb", "PKMAb")
   )
 
-  mabyes$loadLanlMabMetadata()
-  mixyes$loadLanlMabMetadata()
+  if(
+    tryCatch(
+      expr = { fetchLanlMetadata(2777); return(TRUE) },
+      error = \(e) { expect_true(grepl("fetch failed", e$message)); return(FALSE) }
+    )
+  ) {
+    mabyes$loadLanlMabMetadata()
+    mixyes$loadLanlMabMetadata()
 
-  expect_warning(
-    expect_true(
-      nrow(mixyes$lanlMabMetadata) <
-      nrow(con$lanlMabMetadata)
-    ), "Not all object LANL mabs have metadata"
-  )
+    expect_warning(
+      expect_true(
+        nrow(mixyes$lanlMabMetadata) <
+          nrow(con$lanlMabMetadata)
+      ), "Not all object LANL mabs have metadata"
+    )
 
-  expect_equal(
-    lapply(mabyes$lanlMabMetadata, is.list) |>
-      unlist() |>
-      which(x=_) |>
-      length(),
-    0
-  )
+    expect_equal(
+      lapply(mabyes$lanlMabMetadata, is.list) |>
+        unlist() |>
+        which(x=_) |>
+        length(),
+      0
+    )
+  }
 
   mabyes$loadDaash()
 
@@ -211,11 +218,17 @@ test_that("DataSpaceDonors", {
     don$datasets$daash$sequences[,.N, mab_id][,any(is.na(mab_id)) & any(!is.na(mab_id))]
   )
 
-  don$loadLanlMabMetadata()
-
-  expect_equal(
-    nrow(don$lanlMabMetadata), 7
-  )
+  if(
+    tryCatch(
+      expr = { fetchLanlMetadata(2777); return(TRUE) },
+      error = \(e) { expect_true(grepl("fetch failed", e$message)); return(FALSE) }
+    )
+  ) {
+    don$loadLanlMabMetadata()
+    expect_equal(
+      nrow(don$lanlMabMetadata), 7
+    )
+  }
 
   expect_equal(
     names(don$datasets$daash), c("topCalls", "alignments", "sequences", "alleleSequences", "runInformation", "pdbAccession")
