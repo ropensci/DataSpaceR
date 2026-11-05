@@ -7,8 +7,9 @@ message(sprintf("*** Testing on %s ***", baseUrl))
 
 ## build objects for testing column names for standardized assays
 .NABNAMES <- c(
-  "participant_id",
-  "participant_visit",
+  "study_id",
+  "subject_id",
+  "subject_visit",
   "visit_day",
   "assay_identifier",
   "summary_level",
@@ -35,7 +36,6 @@ message(sprintf("*** Testing on %s ***", baseUrl))
   "nab_response_id80",
   "slope",
   "vaccine_matched",
-  "study_id",
   "virus_full_name",
   "virus_species",
   "virus_host_cell",
@@ -43,8 +43,9 @@ message(sprintf("*** Testing on %s ***", baseUrl))
 )
 
 .ICSNAMES <- c(
-  "participant_id",
-  "participant_visit",
+  "study_id",
+  "subject_id",
+  "subject_visit",
   "visit_day",
   "assay_identifier",
   "summary_level",
@@ -72,14 +73,14 @@ message(sprintf("*** Testing on %s ***", baseUrl))
   "response_method",
   "control",
   "pooled_info",
-  "study_id",
   "functionality_score",
   "polyfunctionality_score"
 )
 
 .BAMANAMES <- c(
-  "participant_id",
-  "participant_visit",
+  "study_id",
+  "subject_id",
+  "subject_visit",
   "visit_day",
   "specimen_type",
   "assay_identifier",
@@ -102,13 +103,13 @@ message(sprintf("*** Testing on %s ***", baseUrl))
   "antibody_isotype",
   "mfi_bkgd",
   "mfi_bkgd_blank",
-  "auc",
-  "study_id"
+  "auc"
 )
 
 .ELINAMES <- c(
-  "participant_id",
-  "participant_visit",
+  "study_id",
+  "subject_id",
+  "subject_visit",
   "visit_day",
   "assay_identifier",
   "summary_level",
@@ -132,15 +133,14 @@ message(sprintf("*** Testing on %s ***", baseUrl))
   "els_ifng_lab_source_key",
   "lab_code",
   "exp_assayid",
-  "vaccine_matched",
-  "study_id"
+  "vaccine_matched"
 )
 
 .PKNAMES <- c(
-  "participant_id",
-  "participant_visit",
-  "visit_day",
   "study_id",
+  "subject_id",
+  "subject_visit",
+  "visit_day",
   "visit_code",
   "visit_time_label",
   "hours_post_initial_infusion",

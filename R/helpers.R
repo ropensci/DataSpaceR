@@ -750,7 +750,7 @@ setDatasetNames <- function(datasets){
     setnames(
       i,
       c("prot", "study_prot", "SubjectId", "SubjectVisit/Visit"),
-      c("study_id", "study_id", "participant_id", "participant_visit"),
+      c("study_id", "study_id", "subject_id", "subject_visit"),
       skip_absent=TRUE
     )
     setnames(
@@ -758,6 +758,7 @@ setDatasetNames <- function(datasets){
       names(i),
       tolower(names(i))
     )
+    setcolorder(i, "study_id", before = 1, skip_absent = TRUE)
   }
 }
 
