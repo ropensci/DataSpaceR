@@ -17,6 +17,10 @@ test_that("DataSpaceMabs", {
       nrow(allMabs$datasets$PKMAb) > 1000
   )
 
+  expect_true(
+    "mab_mix_name_std" %in% names(allMabs$datasets$NABMAb)
+  )
+
   expect_error(
     con$getMabs("mab123", includeMixtures = "only"),
     "No mAbs available"

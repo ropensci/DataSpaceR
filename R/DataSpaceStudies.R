@@ -60,7 +60,20 @@ DataSpaceStudies <- R6Class(
       private$.mabIds <- private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds, mab_id] |>
         unique()
 
+      private$.donorIds <- private$.shared$.donorMabSequence[mab_id %in% private$.mabIds, donor_id] |>
+        unique()
+
       private$.shared$.config$labkeyStudyUrlPaths <- getStudyUrlPaths(private$.studyIds)
+
+      private$.dataAvailable <- private$.shared$.availableStudies[
+        study_id %in% private$.studyIds,
+        c(data_availability, ni_data_availability)
+      ] |>
+        na.omit() |>
+        strsplit(", ") |>
+        unlist() |>
+        unique() |>
+        sort()
 
       self$refresh()
 
@@ -94,6 +107,7 @@ DataSpaceStudies <- R6Class(
       cat("\n  Available Connection methods:")
       cat(paste0("\n    - ", DataSpaceConnection$public_methods |> names() |> cleanReservedDataSpaceR6()), sep = "")
       cat("\n")
+
     },
 
     #' @description
@@ -134,7 +148,8 @@ DataSpaceStudies <- R6Class(
                    colFilter = filter,
                    colNameOpt = "fieldname",
                    method = "GET",
-                   ) |> setDT()
+                   ) |>
+                   setDT()
                  )
 
         names(assayData) <- assays
@@ -165,6 +180,20 @@ DataSpaceStudies <- R6Class(
       } else {
         availableDatasets[,unzipDir := NA]
       }
+
+      if( "NABMAb" %in% names(assayData) )
+        assayData[["NABMAb"]] <- assayData[["NABMAb"]] |>
+          merge(
+            self$availableMabMixtures[,. (mab_mix_id, mab_mix_name_std) ],
+            by = "mab_mix_id"
+          )
+
+      if( "PKMAb" %in% names(assayData) )
+        assayData[["PKMAb"]] <- assayData[["PKMAb"]][,-"mab_mix_name_std"] |>
+          merge(
+            self$availableMabMixtures[,. (mab_mix_id, mab_mix_name_std) ],
+            by = "mab_mix_id"
+          )
 
       private$.datasets <- assayData
 
@@ -202,6 +231,7 @@ DataSpaceStudies <- R6Class(
             ) |> setDT()
           )
         )
+
       }
 
       setDatasetNames(private$.datasets)
@@ -231,6 +261,8 @@ DataSpaceStudies <- R6Class(
         )
       }
 
+      private$.dataLoaded <- TRUE
+
     },
 
     #' @description
@@ -258,15 +290,40 @@ DataSpaceStudies <- R6Class(
       attr(datasets, "dsr_type") <- "availableDatasets"
       return(datasets)
     },
-    
+
+    #' @field mabMetadata A data.table of mAbs with metadata found in
+    #' the object.
+    mabMetadata = function(){
+      private$.checkMabData()
+      self$availableMabs
+    },
+
+    #' @field donorMetadata A data.table of donors with metadata
+    #' found in the object.
+    donorMetadata = function(){
+      private$.checkMabData()
+      self$availableDonors
+    },
+
+    #' @field mabMixMetadata A data.table. A table of mAb mixtures
+    #' with metadata found in this DataSpaceMab instance.
+    mabMixMetadata = function() {
+      private$.checkMabData()
+      self$availableMabMixtures
+    },
+
+    #' @field mabMix A data.table. A mapping table of mab_mix_id to mab_id.
+    #' with metadata found in this DataSpaceMab instance.
+    mabMix = function() {
+      private$.checkMabData()
+      private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds]
+    },
+
     #' @field datasets A list of data.table objects containing the
     #' availableDatasets that were loaded.
     datasets = function() {
-      if(all(private$.shared$.availableStudies[study_id %in% private$.studyIds, is.na(data_availability)]))
-        warning("No study data is associated with this object")
-      else if(length(private$.datasets) == 0)
-        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
-      else private$.datasets
+      private$.checkDatasets()
+      private$.datasets
     },
 
     #' @field variableDefinitions A list of data.table objects containing the
@@ -291,9 +348,12 @@ DataSpaceStudies <- R6Class(
 
   private = list(
     .studyIds = character(),
+    .dataAvailable = character(),
+    .dataLoaded = FALSE,
     .publicationIds = character(),
     .mabMixIds = character(),
     .mabIds = character(),
+    .donorIds = character(),
     .availableIntegratedDatasets = data.table(),
     .availableDocuments = data.table(),
     .availableNIDatasets = data.table(),
@@ -325,9 +385,30 @@ DataSpaceStudies <- R6Class(
             _[,.(study_id, dataset_type, assay_identifier, assay_label)]
         },
         private$.shared$.config$labkeyStudyUrlPaths,
-        names(private$.shared$.config$labkeyStudyUrlPaths)) |>
+        names(private$.shared$.config$labkeyStudyUrlPaths)
+        ) |>
         rbindlist() |>
         _[order(study_id, assay_identifier)]
+
+      private$.mabMixIds <- c(
+        private$.mabMixIds,
+        unique(private$.datasets$MAb$mab_mix_id)
+      )
+
+      private$.mabMixIds <- c(
+        private$.mabMixIds,
+        unique(private$.datasets$PKMAB$mab_mix_id)
+      )
+
+      private$.mabIds <- c(
+        private$.mabIds,
+        private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds, unique(mab_id)]
+      )
+
+      private$.donorIds <- c(
+        private$.donorIds,
+        private$.shared$.donorMabSequence[mab_id %in% private$.mabIds, unique(donor_id)]
+      )
 
     },
     .fetchAvailableNIDatasets = function(){
@@ -399,7 +480,24 @@ DataSpaceStudies <- R6Class(
         setcolorder(c("study_id", colSelect)) |>
         _[study_id %in% private$.studyIds]
 
-    }
+    },
+    .checkMabData = function() {
+      mabsAvailable <- any( c("NAB MAB", "PK MAB") %in% private$.dataAvailable )
+      if( length(private$.dataAvailable) == 0 )
+        warning("No study data is associated with this object")
 
+      else if( !mabsAvailable )
+        warning("No mAb data available for this study.")
+
+      if( mabsAvailable & !private$.dataLoaded )
+        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
+    },
+    .checkDatasets = function(){
+      if( length(private$.dataAvailable) == 0 )
+        warning("No study data is associated with this object")
+
+      else if( length(private$.datasets) == 0 )
+        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
+    }
   )
 )

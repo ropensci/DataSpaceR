@@ -76,8 +76,7 @@ DataSpaceMabs <- R6Class(
         mab_mix_id %in% private$.mabMixIds, assays_available
       ] |> unique()
 
-      private$.assays <- ifelse(assays == "NAB MAB", "NABMAb", "PKMAb")
-
+      private$.assayIds <- ifelse(assays == "NAB MAB", "NABMAb", "PKMAb")
       private$.studyIds <- private$.shared$.mabStudies[
         mab_mix_id %in% private$.mabMixIds, studies_available
       ] |> strsplit(", ") |> unlist() |> unique()
@@ -129,12 +128,12 @@ DataSpaceMabs <- R6Class(
     #' Refresh the \code{DataSpaceMab} object to update datasets.
     refresh = function() {
 
-      for(assay in private$.assays)
+      for(assay in private$.assayIds)
         private$.getMabAssayData(assay)
 
       setDatasetNames(private$.datasets)
 
-      for(assay in private$.assays)
+      for(assay in private$.assayIds)
         private$.variableDefinitions[[assay]] <- getVarInfo(
           assay,
           names(private$.datasets[[assay]]),
@@ -194,7 +193,7 @@ DataSpaceMabs <- R6Class(
     .incMix = logical(),
     .incMab = logical(),
     .studies = data.table(),
-    .assays = data.table(),
+    .assayIds = data.table(),
     .getMabAssayData = function(assay_identifier) {
 
       assayNm <- switch(
@@ -228,9 +227,13 @@ DataSpaceMabs <- R6Class(
               setDT()
           }, mabMixFilters
         ) |>
-          rbindlist()
-      }
+          rbindlist() |>
+          merge(
+            self$availableMabMixtures[, .(mab_mix_id, mab_mix_name_std) ],
+            by = "mab_mix_id"
+          )
 
+      }
     }
   )
 )
