@@ -97,7 +97,11 @@ test_that("DataSpaceDaash", {
   expect_false(
     all(strsplit(fastaAa[2], "")[[1]] %in% c("G", "A", "T", "C"))
   )
-  
+
+  expect_true(
+    grepl("j_score,total_score", paste(names(daash$datasets$alignments), collapse = ","))
+  )
+
   expect_equal(
     length(daash$donorMetadata$donor_id), 1
   )
@@ -112,6 +116,14 @@ test_that("DataSpaceDaash", {
     all(names(daash$datasets) %in% c("topCalls", "alignments", "sequences", "alleleSequences", "runInformation", "pdbAccession"))
   )
 
+  expect_equal(
+    min(daash$datasets$topCalls$rank), 1
+  )
+
+  expect_equal(
+    max(daash$datasets$topCalls$rank), 5
+  )
+
   expect_true(
     all(grepl("VRC01", daash$mabMetadata$mab_name_std))
   )
@@ -123,6 +135,33 @@ test_that("DataSpaceDaash", {
   expect_true(
     all(grepl("VRC01", daash$daashMetadata$mab_name_std)) &
       any(grepl("NIH45", daash$daashMetadata$donor_code))
+  )
+
+  daash <- con$getDaash(con$availableMabs[mab_name_std %like% "VRC01"])
+
+  ## test preferred_top_call for every mab queried, no dublicate regions
+  expect_equal(
+    daash$datasets$topCalls[
+      preferred_top_rank == TRUE, .N, .(mab_id, sequence_id, region)
+    ][N>1] |>
+      nrow(),
+    0,
+    info=""
+  )
+
+  expect_true(
+    any(grepl(" \\|\\| ", daash$datasets$topCalls$preferred_source)),
+    info="expected collapsed `preferred_souce` values"
+  )
+
+  expect_equal(
+    daash$datasets$topCalls[
+        mab_name_std == "VRC01" &
+          preferred_top_rank == TRUE &
+          preferred == TRUE &
+          allele %in% "IGHV1-2*02"
+    ] |> nrow(),
+    1
   )
 
   expect_true(
@@ -149,5 +188,30 @@ test_that("DataSpaceDaash", {
   expect_true(
     any(grepl("cds_mab_410", list.files(dl, "\\.pdb$")))
   )
+
+  vrc26 <- con$availableMabs[mab_name_std == "VRC26.UCA"] |>
+    con$getDaash()
+
+  expect_equal(
+    nrow(vrc26$datasets$alignments[preferred_top_rank == TRUE]),
+    1,
+    info="light chain only query has unexpected alignment preferred top rank count"
+  )
+
+  expect_equal(
+    nrow(vrc26$datasets$topCalls[preferred_top_rank == TRUE]),
+    2,
+    info="light chain only query has unexpected topCalls preferred top rank count"
+  )
+
+  c(
+    "topCalls",
+    "alignments",
+    "sequences",
+    "pdbAccession"
+  ) |>
+    sapply(\(nm) any(grepl("mab_name_std", names(daash$datasets[[nm]])))) |>
+    all() |>
+    expect_true(info="`mab_name_std` not found in daash datasets where required")
 
 })

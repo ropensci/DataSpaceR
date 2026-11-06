@@ -274,11 +274,12 @@ fetchDaash <- function(filter, config){
       schemaName = "CDS",
       queryName = "donor_mab_sequence_germline",
       colNameOpt = "fieldname",
-      colSelect = "sequence_id,allele,percent_identity,matches,alignment_length,score,run_application",
+      colSelect = "mab_id,sequence_id,allele,percent_identity,matches,alignment_length,score,run_application",
       colFilter = filter,
       method = "GET"
     ) |>
       setDT() |>
+      unique() |> # because multiple donors may be associated with some mabs
       suppressWarnings()
   }
 
@@ -289,7 +290,22 @@ fetchDaash <- function(filter, config){
       schemaName = "CDS",
       queryName = "donor_mab_sequence_pdb_accession",
       colNameOpt = "fieldname",
-      colSelect = "mab_id,donor_id,sequence_id,pdb_accession_id,pident,length,mismatch,gapopen,qstart,qend,sstart,send,evalue,bitscore",
+      colSelect = "mab_id,sequence_id,pdb_accession_id,pident,length,mismatch,gapopen,qstart,qend,sstart,send,evalue,bitscore",
+      colFilter = filter,
+      method = "GET"
+    ) |>
+      setDT() |>
+      unique() |>
+      suppressWarnings()
+
+  getPreferred <- function(filter)
+    labkey.selectRows(
+      baseUrl = config$labkeyUrlBase,
+      folderPath = "/CAVD",
+      schemaName = "CDS",
+      queryName = "preferred_allele",
+      colNameOpt = "fieldname",
+      colSelect = "sequence_id,allele,note",
       colFilter = filter,
       method = "GET"
     ) |>
@@ -320,23 +336,47 @@ fetchDaash <- function(filter, config){
         getPdb(filter)
       }) |> rbindlist()
 
+    preferred <- filters |>
+      lapply(\(filter){
+        getPreferred(filter)
+      }) |> rbindlist()
+
   } else {
 
     daash$sequences <- getSeqs(filter)
     daash$topCalls <- getTopCalls(filter)
     daash$pdbAccession <- getPdb(filter)
+    preferred <- getPreferred(filter)
 
   }
 
-  seqs <- daash$sequences[,.(sequence_id, mab_id, donor_id, mab_name_std, donor_code)]
+  daash$topCalls <- daash$topCalls |>
+    unique()
+
+  daash$pdbAccesssion <- daash$pdbAccesssion |>
+    unique()
+
+  preferred <- preferred |>
+    unique() |>
+    _[,.(note=paste0(note, collapse = " || ")),.(sequence_id, allele)]
+
+  daash$topCalls[
+    order(-score, allele),
+    rank:=seq(1, nrow(.SD)),
+    .(mab_id, sequence_id, substr(allele, 1, 4))
+  ]
+
+  seqs <- daash$sequences[
+   ,.( sequence_id, mab_id, donor_id, mab_name_std, donor_code )
+  ] |> unique()
 
   daash$topCalls <-
-    merge(
-      seqs,
-      daash$topCalls,
-      by = "sequence_id",
-      allow.cartesian = TRUE # a sequence can be found in multiple mabs due to bispecificity
-    )
+    daash$topCalls[
+     ,preferred:=FALSE ][
+       preferred,
+       `:=`(preferred = TRUE, preferred_source = note),
+       on = c("sequence_id", "allele")
+     ]
 
   daash$alleleSequences <-
     labkey.selectRows(
@@ -350,12 +390,6 @@ fetchDaash <- function(filter, config){
     setDT() |>
     removeContainerId() |>
     _[allele %in% daash$topCalls$allele,]
-
-  daash$topCalls[
-    order(-score, allele),
-    rank:=seq(1, nrow(.SD)),
-    .(sequence_id, substr(allele, 1, 4))
-  ]
 
   seqFilters <- daash$sequences$sequence_id |>
     unique() |>
@@ -381,8 +415,7 @@ fetchDaash <- function(filter, config){
       ) |> setDT()
   }, seqFilters) |>
     rbindlist() |>
-    unique() |>
-    merge(seqs, by = "sequence_id", allow.cartesian = T)
+    unique()
 
   daash$runInformation <- labkey.selectRows(
     baseUrl = config$labkeyUrlBase,
@@ -397,15 +430,7 @@ fetchDaash <- function(filter, config){
     _[run_application %in% unique(daash$topCalls$run_application)]
 
   daash$alignments[,total_score:=unlist(Map(sum, v_score, d_score, j_score, MoreArgs=list(na.rm=T)))]
-  jScoreOrder <- which(names(daash$alignments) == "j_score")
-  data.table::setcolorder(
-    daash$alignments,
-    c(
-      names(daash$alignments)[1:jScoreOrder],
-      "total_score",
-      names(daash$alignments)[(jScoreOrder+1):(ncol(daash$alignments)-1)]
-    )
-  )
+  data.table::setcolorder(daash$alignments, "total_score", after = "j_score")
 
   daash$runInformation[,run_information:=lapply(gsub("\"\"", "\"", run_information), fromJSON)]
 
@@ -421,10 +446,62 @@ fetchDaash <- function(filter, config){
     by = "sequence_id", all.x = T
   )
 
-  keycols <- c("sequence_id","mab_id","donor_id","mab_name_std","donor_code","chain")
+  daash$topCalls[,region:=gsub("IG[HKL]([VDJCG]).+", "\\1", allele)]
+  daash$topCalls[region=="G", region:="C"]
 
-  data.table::setcolorder(daash$alignments,     c(keycols,"stop_codon","vj_in_frame","productive","rev_comp","complete_vdj","v_call","d_call","j_call","sequence_alignment","germline_alignment","sequence_alignment_aa","germline_alignment_aa","v_alignment_start","v_alignment_end","d_alignment_start","d_alignment_end","j_alignment_start","j_alignment_end","v_sequence_alignment","v_sequence_alignment_aa","v_germline_alignment","v_germline_alignment_aa","d_sequence_alignment","d_sequence_alignment_aa","d_germline_alignment","d_germline_alignment_aa","j_sequence_alignment","j_sequence_alignment_aa","j_germline_alignment","j_germline_alignment_aa","fwr1","fwr1_aa","cdr1","cdr1_aa","fwr2","fwr2_aa","cdr2","cdr2_aa","fwr3","fwr3_aa","fwr4","fwr4_aa","cdr3","cdr3_aa","junction","junction_length","junction_aa","junction_aa_length","v_score","d_score","j_score","total_score","v_cigar","d_cigar","j_cigar","v_support","d_support","j_support","v_identity","d_identity","j_identity","v_sequence_start","v_sequence_end","v_germline_start","v_germline_end","d_sequence_start","d_sequence_end","d_germline_start","d_germline_end","j_sequence_start","j_sequence_end","j_germline_start","j_germline_end","fwr1_start","fwr1_end","cdr1_start","cdr1_end","fwr2_start","fwr2_end","cdr2_start","cdr2_end","fwr3_start","fwr3_end","fwr4_start","fwr4_end","cdr3_start","cdr3_end","np1","np1_length","np2","np2_length","run_application"))
-  data.table::setcolorder(daash$topCalls,       c(keycols,"allele","percent_identity","matches","alignment_length","score","rank","run_application"))
+  daash$topCalls[, preferred_top_rank:=FALSE ][
+    daash$topCalls[
+      ,
+      .SD[if(any(preferred)) preferred else rank==1,][rank==min(rank)],
+      .(sequence_id, mab_id, region)
+    ],
+    preferred_top_rank := TRUE,
+    on = .(sequence_id, mab_id, region, allele, rank)
+  ]
+
+  daash$alignments <-
+    daash$alignments[
+     ,preferred_top_rank:=FALSE
+    ][
+      data.table::dcast(
+        daash$topCalls[preferred_top_rank == TRUE, -"mab_id"] |> unique(),
+        sequence_id~region,
+        value.var = "allele"
+      ) |>
+        setnames(c("V", "D", "J"), c("v_call", "d_call", "j_call"), skip_absent = TRUE) |>
+        unique(),
+      preferred_top_rank:=TRUE,
+      on = {
+        if("D" %in% daash$topCalls$region)
+          c("sequence_id", "v_call", "d_call", "j_call")
+        else
+          c("sequence_id", "v_call", "j_call")
+      }
+    ] |> unique()
+
+  daash$topCalls <- merge(
+    daash$topCalls,
+    daash$sequence[,.(sequence_id, mab_id, mab_name_std)] |> unique(),
+    by = c("mab_id", "sequence_id")
+  )
+
+  daash$alignments <- merge(
+    daash$alignments,
+    daash$sequence[,.(sequence_id, mab_id, mab_name_std)] |> unique(),
+    by = "sequence_id",
+    allow.cartesian = TRUE
+  )
+
+  daash$pdbAccession <- merge(
+    daash$pdbAccession,
+    daash$sequence[,.(sequence_id, mab_id, mab_name_std)] |> unique(),
+    by = c("mab_id", "sequence_id")
+  )
+
+  keycols <- c("sequence_id","mab_id","mab_name_std","chain")
+
+  data.table::setcolorder(daash$alignments,     c(keycols,"stop_codon","vj_in_frame","productive","rev_comp","complete_vdj","v_call","d_call","j_call","sequence_alignment","germline_alignment","sequence_alignment_aa","germline_alignment_aa","v_alignment_start","v_alignment_end","d_alignment_start","d_alignment_end","j_alignment_start","j_alignment_end","v_sequence_alignment","v_sequence_alignment_aa","v_germline_alignment","v_germline_alignment_aa","d_sequence_alignment","d_sequence_alignment_aa","d_germline_alignment","d_germline_alignment_aa","j_sequence_alignment","j_sequence_alignment_aa","j_germline_alignment","j_germline_alignment_aa","fwr1","fwr1_aa","cdr1","cdr1_aa","fwr2","fwr2_aa","cdr2","cdr2_aa","fwr3","fwr3_aa","fwr4","fwr4_aa","cdr3","cdr3_aa","junction","junction_length","junction_aa","junction_aa_length","v_score","d_score","j_score","total_score","v_cigar","d_cigar","j_cigar","v_support","d_support","j_support","v_identity","d_identity","j_identity","v_sequence_start","v_sequence_end","v_germline_start","v_germline_end","d_sequence_start","d_sequence_end","d_germline_start","d_germline_end","j_sequence_start","j_sequence_end","j_germline_start","j_germline_end","fwr1_start","fwr1_end","cdr1_start","cdr1_end","fwr2_start","fwr2_end","cdr2_start","cdr2_end","fwr3_start","fwr3_end","fwr4_start","fwr4_end","cdr3_start","cdr3_end","np1","np1_length","np2","np2_length","preferred_top_rank","run_application"))
+  data.table::setcolorder(daash$topCalls,       c(keycols,"region","allele","percent_identity","matches","alignment_length","score","rank","preferred","preferred_source","preferred_top_rank","run_application"))
   data.table::setcolorder(daash$sequences,      c(keycols,"sequence_aa","sequence_nt"))
   data.table::setcolorder(daash$runInformation, c("run_application","run_information"))
 

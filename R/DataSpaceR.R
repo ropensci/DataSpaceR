@@ -32,6 +32,6 @@ utils::globalVariables(
     "donor_id", "fieldName", "field_name", "header", "j_score", "mab_id", "mab_name_std",
     "machine", "remote_path", "run_application", "run_information", "score", "sequence_aa",
     "sequence_id", "sequence_nt", "success", "total_score", "unzipDir", "v_score",
-    "ab_contacts", "doi", "id", "issn", "pubmed_id"
+    "ab_contacts", "doi", "id", "issn", "pubmed_id", "note", "region", "preferred_top_rank"
   )
 )
