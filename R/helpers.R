@@ -241,7 +241,7 @@ splitSeqFilter <- function(seqFilter, limit = 250){
   return(seqFilters)
 }
 
-fetchDaash <- function(filter, config){
+fetchDaash <- function(filters, config){
 
   daash <- list(
     topCalls        = data.table(),
@@ -265,9 +265,7 @@ fetchDaash <- function(filter, config){
       setDT() |>
       suppressWarnings()
 
-  getTopCalls <- function(filter){
-    if(any(grepl("^query.sequence_id~in", filter)))
-      filter <- filter[grepl("^query.sequence_id~in", filter)]
+  getTopCalls <- function(filter)
     labkey.selectRows(
       baseUrl = config$labkeyUrlBase,
       folderPath = "/CAVD",
@@ -281,7 +279,6 @@ fetchDaash <- function(filter, config){
       setDT() |>
       unique() |> # because multiple donors may be associated with some mabs
       suppressWarnings()
-  }
 
   getPdb <- function(filter)
     labkey.selectRows(
@@ -312,43 +309,25 @@ fetchDaash <- function(filter, config){
       setDT() |>
       suppressWarnings()
 
-  if(any(grepl("sequence_id~in=", filter))){
+  daash$sequences <- filters |>
+    lapply(\(filter){
+      getSeqs(filter)
+    }) |> rbindlist()
 
-    seqFilters <- splitSeqFilter(filter)
+  daash$topCalls <- filters |>
+    lapply(\(filter){
+      getTopCalls(filter)
+    }) |> rbindlist()
 
-    filters <- lapply(
-      seqFilters,
-      \(sf) c(sf, filter[!grepl("^query.sequence_id", filter)]) |> as.matrix()
-    )
+  daash$pdbAccession <- filters |>
+    lapply(\(filter){
+      getPdb(filter)
+    }) |> rbindlist()
 
-    daash$sequences <- filters |>
-      lapply(\(filter){
-        getSeqs(filter)
-      }) |> rbindlist()
-
-    daash$topCalls <- filters |>
-      lapply(\(filter){
-        getTopCalls(filter)
-      }) |> rbindlist()
-
-    daash$pdbAccession <- filters |>
-      lapply(\(filter){
-        getPdb(filter)
-      }) |> rbindlist()
-
-    preferred <- filters |>
-      lapply(\(filter){
-        getPreferred(filter)
-      }) |> rbindlist()
-
-  } else {
-
-    daash$sequences <- getSeqs(filter)
-    daash$topCalls <- getTopCalls(filter)
-    daash$pdbAccession <- getPdb(filter)
-    preferred <- getPreferred(filter)
-
-  }
+  preferred <- filters |>
+    lapply(\(filter){
+      getPreferred(filter)
+    }) |> rbindlist()
 
   daash$topCalls <- daash$topCalls |>
     unique()

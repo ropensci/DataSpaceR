@@ -224,10 +224,8 @@ DataSpaceDaash <- R6Class(
     
     .loadDaash = function(){
 
-      filter <- makeFilter(c(private$.queryTyp, "IN", paste(private$.queryIds, collapse = ";")))
-
       private$.datasets <- fetchDaash(
-        filter,
+        limitFilters(private$.queryIds, private$.queryTyp),
         private$.shared$.config
       )
 

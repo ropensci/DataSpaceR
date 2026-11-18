@@ -113,7 +113,7 @@ DataSpaceMabs <- R6Class(
     loadDaash = function(){
 
       private$.datasets$daash <- fetchDaash(
-        makeFilter(c("mab_id", "IN", paste(private$.mabIds, collapse = ";"))),
+        limitFilters(private$.mabIds, "mab_id"),
         private$.shared$.config
       )
 
