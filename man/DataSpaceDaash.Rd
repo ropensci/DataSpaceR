@@ -106,7 +106,6 @@ See \code{\link{DataSpaceConnection}}.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{availableDaash}}{availableDaash an `availableMabs`, or `availableDonors` object, or a vector of `sequnce_id` values.}
-      \item{\code{config}}{A list.}
     }
     \if{html}{\out{</div>}}
   }

@@ -3,7 +3,7 @@ title: "Accessing Publication Data"
 author:
   - Helen Miller
   - Jason Taylor
-date: "2026-10-16"
+date: "2026-12-11"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Accessing Publication Data}
@@ -324,6 +324,10 @@ rouphael2019_study
 #>   Available Studies objects:
 #>     - availableDatasets
 #>     - datasets
+#>     - donorMetadata
+#>     - mabMetadata
+#>     - mabMix
+#>     - mabMixMetadata
 #>     - studies
 #>     - studyInfo
 #>     - treatmentArm

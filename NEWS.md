@@ -1,3 +1,10 @@
+# DataSpaceR 1.0.4
+
+* Add preferred and top rank DAASH results from preferred allele table.
+* Improve DAASH allele ranking.
+* Improve error catching for fetching LANL metadata.
+* Add missing mAb names to mAb assay datasets.
+
 # DataSpaceR 1.0.3
 
 * Improve DataSpaceMabs and DataSpaceDaash API calls

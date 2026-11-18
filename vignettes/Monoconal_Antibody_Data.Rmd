@@ -1,6 +1,6 @@
 ---
 title: "Accessing Monoclonal Antibody Data"
-date: "2026-10-16"
+date: "2026-12-11"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Accessing Monoclonal Antibody Data}
@@ -29,6 +29,7 @@ The workflow for getting mAb data is very similar to getting study data or group
 
 
 ``` r
+library(DataSpaceR)
 con <- connectDS()
 
 pgt121 <- con$availableMabs[mab_name_std == "PGT121"] |>
@@ -83,9 +84,9 @@ pgt121$mabMixMetadata
 #>  7: cds_mab_mix_478     PGT121 (STAB150.GMP 20)             PGT121   Single mAb           7       0.07924972
 #>  8: cds_mab_mix_479     PGT121 (STAB154.GMP 10)             PGT121   Single mAb           7       0.06973818
 #>  9: cds_mab_mix_588     PGT121 Parental (MS-42)             PGT121   Single mAb          NA               NA
-#> 10: cds_mab_mix_589      PGT121 variant (MS-43)             PGT121   Single mAb          NA               NA
-#> 11: cds_mab_mix_590     PGT121 variant (MS-414)             PGT121   Single mAb          NA               NA
-#> 12: cds_mab_mix_591     PGT121 variant (MS-444)             PGT121   Single mAb          NA               NA
+#> 10: cds_mab_mix_589     PGT121 variant (MS-414)             PGT121   Single mAb          NA               NA
+#> 11: cds_mab_mix_590     PGT121 variant (MS-444)             PGT121   Single mAb          NA               NA
+#> 12: cds_mab_mix_591      PGT121 variant (MS-43)             PGT121   Single mAb          NA               NA
 #> 13:  cds_mab_mix_67           PGT121 + PGDM1400                     MAb mixture         293       0.01915122
 #> 14:  cds_mab_mix_68             PGT121 + PGT145                     MAb mixture         293       0.06146521
 ```

@@ -49,6 +49,18 @@ studies$treatmentArm
     \item{\code{availableDatasets}}{A table of datasets available in
 the \code{DataSpaceStudies} object.}
 
+    \item{\code{mabMetadata}}{A data.table of mAbs with metadata found in
+the object.}
+
+    \item{\code{donorMetadata}}{A data.table of donors with metadata
+found in the object.}
+
+    \item{\code{mabMixMetadata}}{A data.table. A table of mAb mixtures
+with metadata found in this DataSpaceMab instance.}
+
+    \item{\code{mabMix}}{A data.table. A mapping table of mab_mix_id to mab_id.
+with metadata found in this DataSpaceMab instance.}
+
     \item{\code{datasets}}{A list of data.table objects containing the
 availableDatasets that were loaded.}
 

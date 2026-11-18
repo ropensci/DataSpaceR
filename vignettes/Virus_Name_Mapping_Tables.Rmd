@@ -1,7 +1,7 @@
 ---
 title: "Using The Virus Name Mapping Tables"
 author: "Jason Taylor"
-date: "2026-10-16"
+date: "2026-12-11"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Using The Virus Name Mapping Tables}
@@ -100,6 +100,7 @@ vnm$virus_synonym[grepl("A10", virus_synonym)]
 #> 23:      cds_665                                       ME067_A10_15
 #> 24:      cds_665                                       Me067_A10_15
 #>     cds_virus_id                                      virus_synonym
+#>           <char>                                             <char>
 ```
 
 Once we have identified a virus, we can view the metadata for it using the `cds_virus_id` in the `virus_metadata_all` table.
@@ -150,6 +151,7 @@ vsn[grepl("A10", virus_synonym)]
 #> 23:      cds_665                       ME067_A10-15                     ME067_A10-15 [SG3Δenv] 293T/17        SG3Δenv
 #> 24:      cds_665                       ME067_A10-15                     ME067_A10-15 [SG3Δenv] 293T/17        SG3Δenv
 #>     cds_virus_id                              virus                                    virus_full_name virus_backbone
+#>           <char>                             <char>                                             <char>         <char>
 #>     virus_host_cell virus_plot_label     virus_type virus_species    clade neutralization_tier
 #>              <char>           <char>         <char>        <char>   <char>              <char>
 #>  1:         293T/17             <NA> Env Pseudotype           HIV        C                   2
@@ -177,6 +179,7 @@ vsn[grepl("A10", virus_synonym)]
 #> 23:         293T/17             <NA> Env Pseudotype           HIV        C                   2
 #> 24:         293T/17             <NA> Env Pseudotype           HIV        C                   2
 #>     virus_host_cell virus_plot_label     virus_type virus_species    clade neutralization_tier
+#>              <char>           <char>         <char>        <char>   <char>              <char>
 #>                                          virus_synonym
 #>                                                 <char>
 #>  1:                                    19715820_A10_H2
@@ -204,6 +207,7 @@ vsn[grepl("A10", virus_synonym)]
 #> 23:                                       ME067_A10_15
 #> 24:                                       Me067_A10_15
 #>                                          virus_synonym
+#>                                                 <char>
 ```
 
 ### Getting standard names from `virus_metadata_all`

@@ -5,38 +5,50 @@ export(connectDS)
 export(getNetrcPath)
 export(writeNetrc)
 importFrom(R6,R6Class)
-importFrom(Rlabkey,getSession)
-importFrom(Rlabkey,labkey.executeSql)
-importFrom(Rlabkey,labkey.getQueryDetails)
-importFrom(Rlabkey,labkey.selectRows)
-importFrom(Rlabkey,labkey.setCurlOptions)
-importFrom(Rlabkey,labkey.webdav.get)
-importFrom(Rlabkey,labkey.webdav.listDir)
-importFrom(Rlabkey,lsFolders)
-importFrom(Rlabkey,makeFilter)
-importFrom(assertthat,assert_that)
-importFrom(assertthat,is.number)
-importFrom(curl,has_internet)
-importFrom(curl,nslookup)
-importFrom(data.table,"%like%")
-importFrom(data.table,":=")
-importFrom(data.table,.SD)
-importFrom(data.table,copy)
-importFrom(data.table,data.table)
-importFrom(data.table,fread)
-importFrom(data.table,rbindlist)
-importFrom(data.table,setDT)
-importFrom(data.table,setcolorder)
-importFrom(data.table,setkey)
-importFrom(data.table,setkeyv)
-importFrom(data.table,setnames)
-importFrom(data.table,setorder)
-importFrom(data.table,shift)
+importFrom(Rlabkey,
+  getSession,
+  labkey.executeSql,
+  labkey.getQueryDetails,
+  labkey.selectRows,
+  labkey.setCurlOptions,
+  labkey.webdav.get,
+  labkey.webdav.listDir,
+  lsFolders,
+  makeFilter
+)
+importFrom(assertthat,
+  assert_that,
+  is.number
+)
+importFrom(curl,
+  has_internet,
+  nslookup
+)
+importFrom(data.table,
+  "%like%",
+  ":=",
+  .SD,
+  copy,
+  data.table,
+  fread,
+  rbindlist,
+  setDT,
+  setcolorder,
+  setkey,
+  setkeyv,
+  setnames,
+  setorder,
+  shift
+)
 importFrom(digest,digest)
-importFrom(httr,GET)
-importFrom(httr,content)
+importFrom(httr,
+  GET,
+  content
+)
 importFrom(jsonlite,fromJSON)
 importFrom(stats,na.omit)
-importFrom(utils,getFromNamespace)
-importFrom(utils,packageVersion)
-importFrom(utils,unzip)
+importFrom(utils,
+  getFromNamespace,
+  packageVersion,
+  unzip
+)
