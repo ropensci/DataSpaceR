@@ -41,7 +41,6 @@ DataSpaceDaash <- R6Class(
     #' Initialize \code{DataSpaceMabMetadata} object.
     #' See \code{\link{DataSpaceConnection}}.
     #' @param availableDaash availableDaash an `availableMabs`, or `availableDonors` object, or a vector of `sequnce_id` values.
-    #' @param config A list.
     initialize = function(availableDaash) {
 
       if(is.character(availableDaash) && all(grepl("^cds_seq_[0-9]+", availableDaash))){
@@ -214,11 +213,10 @@ DataSpaceDaash <- R6Class(
   ),
 
   private = list(
-    .config      = list(),
     .sequenceIds = character(),
     .mabIds      = character(),
     .donorIds    = character(),
-    .datasets = list(),
+    .datasets    = list(),
     .availableStructures = data.table(),
     .variableDefinitions = data.table(),
     .queryTyp = character(),
@@ -226,10 +224,8 @@ DataSpaceDaash <- R6Class(
     
     .loadDaash = function(){
 
-      filter <- makeFilter(c(private$.queryTyp, "IN", paste(private$.queryIds, collapse = ";")))
-
       private$.datasets <- fetchDaash(
-        filter,
+        limitFilters(private$.queryIds, private$.queryTyp),
         private$.shared$.config
       )
 

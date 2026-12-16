@@ -3,7 +3,7 @@ title: "Introduction to DataSpaceR"
 author:
   - Ju Yeong Kim
   - Jason Taylor
-date: "2026-10-16"
+date: "2026-12-11"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Introduction to DataSpaceR}

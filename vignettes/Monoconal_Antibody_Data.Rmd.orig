@@ -35,6 +35,7 @@ knitr::opts_chunk$set(
 The workflow for getting mAb data is very similar to getting study data or groups. Pass the `availableMabs` object to the `getMabs` method. This can be filtered in a pipe as shown below.
 
 ```{r}
+library(DataSpaceR)
 con <- connectDS()
 
 pgt121 <- con$availableMabs[mab_name_std == "PGT121"] |>

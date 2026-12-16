@@ -3,7 +3,7 @@ title: "Accessing DataSpace DAASH"
 author:
   - Jason Taylor
 output: rmarkdown::html_vignette
-date: "2026-10-16"
+date: "2026-12-11"
 vignette: >
   %\VignetteIndexEntry{Accessing CDS DAASH}
   %\VignetteEngine{knitr::rmarkdown}
@@ -93,33 +93,32 @@ To access one of these active bindings, call it from the `DataSpaceDaash` object
 
 ``` r
 ch505$datasets$topCalls
-#> Key: <sequence_id>
-#>        sequence_id mab_id     donor_id mab_name_std  donor_code  chain       allele percent_identity matches alignment_length
-#>             <char> <char>       <char>       <char>      <char> <char>       <char>            <num>   <int>            <int>
-#>    1: cds_seq_1551   <NA> cds_donor_44         <NA> Donor CH505    IGH  IGHD5-24*01          100.000       7                7
-#>    2: cds_seq_1551   <NA> cds_donor_44         <NA> Donor CH505    IGH     IGHJ4*02          100.000      46               46
-#>    3: cds_seq_1551   <NA> cds_donor_44         <NA> Donor CH505    IGH  IGHV4-59*01           98.276     285              290
-#>    4: cds_seq_1551   <NA> cds_donor_44         <NA> Donor CH505    IGH  IGHD3-10*01          100.000       5                5
-#>    5: cds_seq_1551   <NA> cds_donor_44         <NA> Donor CH505    IGH     IGHJ5*02          100.000      34               34
-#>   ---                                                                                                                        
-#> 8399: cds_seq_4036   <NA> cds_donor_44         <NA> Donor CH505    IGH     IGHJ6*02           84.848      28               33
-#> 8400: cds_seq_4036   <NA> cds_donor_44         <NA> Donor CH505    IGH IGHV4-59*i03           88.211     217              246
-#> 8401: cds_seq_4036   <NA> cds_donor_44         <NA> Donor CH505    IGH  IGHD3-16*02          100.000       5                5
-#> 8402: cds_seq_4036   <NA> cds_donor_44         <NA> Donor CH505    IGH     IGHJ2*01           81.818      27               33
-#> 8403: cds_seq_4036   <NA> cds_donor_44         <NA> Donor CH505    IGH  IGHV4-61*10           87.698     227              252
-#>       score  rank run_application
-#>       <num> <int>          <char>
-#>    1:  14.1     1         IgBLAST
-#>    2:  89.1     1         IgBLAST
-#>    3: 438.0     1         IgBLAST
-#>    4:  10.3     2         IgBLAST
-#>    5:  66.1     2         IgBLAST
-#>   ---                            
-#> 8399:  35.3     4         IgBLAST
-#> 8400: 294.0     4         IgBLAST
-#> 8401:  10.3     5         IgBLAST
-#> 8402:  29.5     5         IgBLAST
-#> 8403: 291.0     5         IgBLAST
+#>        sequence_id mab_id mab_name_std  chain region       allele percent_identity matches alignment_length score  rank
+#>             <char> <char>       <char> <char> <char>       <char>            <num>   <i64>            <i64> <num> <int>
+#>    1: cds_seq_1551   <NA>         <NA>    IGH      D  IGHD5-24*01          100.000       7                7  14.1     1
+#>    2: cds_seq_1551   <NA>         <NA>    IGH      J     IGHJ4*02          100.000      46               46  89.1     1
+#>    3: cds_seq_1551   <NA>         <NA>    IGH      V  IGHV4-59*01           98.276     285              290 438.0     1
+#>    4: cds_seq_1551   <NA>         <NA>    IGH      D  IGHD3-10*01          100.000       5                5  10.3     2
+#>    5: cds_seq_1551   <NA>         <NA>    IGH      J     IGHJ5*02          100.000      34               34  66.1     2
+#>   ---                                                                                                                  
+#> 8122: cds_seq_4036   <NA>         <NA>    IGH      J     IGHJ6*02           84.848      28               33  35.3     4
+#> 8123: cds_seq_4036   <NA>         <NA>    IGH      V IGHV4-59*i03           88.211     217              246 294.0     4
+#> 8124: cds_seq_4036   <NA>         <NA>    IGH      D  IGHD3-16*02          100.000       5                5  10.3     5
+#> 8125: cds_seq_4036   <NA>         <NA>    IGH      J     IGHJ2*01           81.818      27               33  29.5     5
+#> 8126: cds_seq_4036   <NA>         <NA>    IGH      V  IGHV4-61*10           87.698     227              252 291.0     5
+#>       preferred preferred_source preferred_top_rank run_application
+#>          <lgcl>           <char>             <lgcl>          <char>
+#>    1:     FALSE             <NA>               TRUE         IgBLAST
+#>    2:     FALSE             <NA>               TRUE         IgBLAST
+#>    3:     FALSE             <NA>               TRUE         IgBLAST
+#>    4:     FALSE             <NA>              FALSE         IgBLAST
+#>    5:     FALSE             <NA>              FALSE         IgBLAST
+#>   ---                                                              
+#> 8122:     FALSE             <NA>              FALSE         IgBLAST
+#> 8123:     FALSE             <NA>              FALSE         IgBLAST
+#> 8124:     FALSE             <NA>              FALSE         IgBLAST
+#> 8125:     FALSE             <NA>              FALSE         IgBLAST
+#> 8126:     FALSE             <NA>              FALSE         IgBLAST
 ```
 
 Descriptions for the various fields in each of these objects can be found using the `variableDefinitions` active binding.

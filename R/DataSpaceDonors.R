@@ -76,7 +76,7 @@ DataSpaceDonors <- R6Class(
     loadDaash = function(){
 
       private$.datasets$daash <- fetchDaash(
-        makeFilter(c("donor_id", "IN", paste(private$.donorIds, collapse = ";"))),
+        limitFilters(private$.donorIds, "donor_id"),
         private$.shared$.config
       )
 

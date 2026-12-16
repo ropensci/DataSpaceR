@@ -60,7 +60,20 @@ DataSpaceStudies <- R6Class(
       private$.mabIds <- private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds, mab_id] |>
         unique()
 
+      private$.donorIds <- private$.shared$.donorMabSequence[mab_id %in% private$.mabIds, donor_id] |>
+        unique()
+
       private$.shared$.config$labkeyStudyUrlPaths <- getStudyUrlPaths(private$.studyIds)
+
+      private$.dataAvailable <- private$.shared$.availableStudies[
+        study_id %in% private$.studyIds,
+        c(data_availability, ni_data_availability)
+      ] |>
+        na.omit() |>
+        strsplit(", ") |>
+        unlist() |>
+        unique() |>
+        sort()
 
       self$refresh()
 
@@ -94,6 +107,7 @@ DataSpaceStudies <- R6Class(
       cat("\n  Available Connection methods:")
       cat(paste0("\n    - ", DataSpaceConnection$public_methods |> names() |> cleanReservedDataSpaceR6()), sep = "")
       cat("\n")
+
     },
 
     #' @description
@@ -134,7 +148,8 @@ DataSpaceStudies <- R6Class(
                    colFilter = filter,
                    colNameOpt = "fieldname",
                    method = "GET",
-                   ) |> setDT()
+                   ) |>
+                   setDT()
                  )
 
         names(assayData) <- assays
@@ -166,11 +181,25 @@ DataSpaceStudies <- R6Class(
         availableDatasets[,unzipDir := NA]
       }
 
+      if( "NABMAb" %in% names(assayData) )
+        assayData[["NABMAb"]] <- assayData[["NABMAb"]] |>
+          merge(
+            self$availableMabMixtures[,. (mab_mix_id, mab_mix_name_std) ],
+            by = "mab_mix_id"
+          )
+
+      if( "PKMAb" %in% names(assayData) )
+        assayData[["PKMAb"]] <- assayData[["PKMAb"]][,-"mab_mix_name_std"] |>
+          merge(
+            self$availableMabMixtures[,. (mab_mix_id, mab_mix_name_std) ],
+            by = "mab_mix_id"
+          )
+
       private$.datasets <- assayData
 
       if("BCR_Sequence" %in% assays){
 
-        message("Querying BCR sequence study data, this may take a few minutes...")
+        message("Fetching BCR sequence study data, this may take a few minutes...")
 
         bcr_sequence <-
           Map(
@@ -189,8 +218,8 @@ DataSpaceStudies <- R6Class(
         private$.datasets <- append(
           private$.datasets,
           list(
-            alignments = bcr_sequence[,.(cell_id,sequence_id,stop_codon,vj_in_frame,productive,rev_comp,complete_vdj,v_call,d_call,j_call,sequence_alignment,germline_alignment,sequence_alignment_aa,germline_alignment_aa,v_alignment_start,v_alignment_end,d_alignment_start,d_alignment_end,j_alignment_start,j_alignment_end,v_sequence_alignment,v_sequence_alignment_aa,v_germline_alignment,v_germline_alignment_aa,d_sequence_alignment,d_sequence_alignment_aa,d_germline_alignment,d_germline_alignment_aa,j_sequence_alignment,j_sequence_alignment_aa,j_germline_alignment,j_germline_alignment_aa,fwr1,fwr1_aa,cdr1,cdr1_aa,fwr2,fwr2_aa,cdr2,cdr2_aa,fwr3,fwr3_aa,fwr4,fwr4_aa,cdr3,cdr3_aa,junction,junction_length,junction_aa,junction_aa_length,v_score,d_score,j_score,v_cigar,d_cigar,j_cigar,v_support,d_support,j_support,v_identity,d_identity,j_identity,v_sequence_start,v_sequence_end,v_germline_start,v_germline_end,d_sequence_start,d_sequence_end,d_germline_start,d_germline_end,j_sequence_start,j_sequence_end,j_germline_start,j_germline_end,fwr1_start,fwr1_end,cdr1_start,cdr1_end,fwr2_start,fwr2_end,cdr2_start,cdr2_end,fwr3_start,fwr3_end,fwr4_start,fwr4_end,cdr3_start,cdr3_end,np1,np1_length,np2,np2_length,run_application,d_frame,c_call,c_alignment_start,c_alignment_end,c_sequence_alignment,c_sequence_alignment_aa,c_germline_alignment,c_germline_alignment_aa,c_score,c_cigar,c_support,c_identity,c_sequence_start,c_sequence_end,c_germline_start,c_germline_end)],
-            sequences = bcr_sequence[,.(cell_id,sequence_id,sequence_nt,sequence_aa,chain)],
+            alignments = bcr_sequence[,.(prot,cell_id,sequence_id,stop_codon,vj_in_frame,productive,rev_comp,complete_vdj,v_call,d_call,j_call,sequence_alignment,germline_alignment,sequence_alignment_aa,germline_alignment_aa,v_alignment_start,v_alignment_end,d_alignment_start,d_alignment_end,j_alignment_start,j_alignment_end,v_sequence_alignment,v_sequence_alignment_aa,v_germline_alignment,v_germline_alignment_aa,d_sequence_alignment,d_sequence_alignment_aa,d_germline_alignment,d_germline_alignment_aa,j_sequence_alignment,j_sequence_alignment_aa,j_germline_alignment,j_germline_alignment_aa,fwr1,fwr1_aa,cdr1,cdr1_aa,fwr2,fwr2_aa,cdr2,cdr2_aa,fwr3,fwr3_aa,fwr4,fwr4_aa,cdr3,cdr3_aa,junction,junction_length,junction_aa,junction_aa_length,v_score,d_score,j_score,v_cigar,d_cigar,j_cigar,v_support,d_support,j_support,v_identity,d_identity,j_identity,v_sequence_start,v_sequence_end,v_germline_start,v_germline_end,d_sequence_start,d_sequence_end,d_germline_start,d_germline_end,j_sequence_start,j_sequence_end,j_germline_start,j_germline_end,fwr1_start,fwr1_end,cdr1_start,cdr1_end,fwr2_start,fwr2_end,cdr2_start,cdr2_end,fwr3_start,fwr3_end,fwr4_start,fwr4_end,cdr3_start,cdr3_end,np1,np1_length,np2,np2_length,run_application,d_frame,c_call,c_alignment_start,c_alignment_end,c_sequence_alignment,c_sequence_alignment_aa,c_germline_alignment,c_germline_alignment_aa,c_score,c_cigar,c_support,c_identity,c_sequence_start,c_sequence_end,c_germline_start,c_germline_end)],
+            sequences = bcr_sequence[,.(prot,cell_id,sequence_id,sequence_nt,sequence_aa,chain)],
             runInformation = labkey.selectRows(
               baseUrl = private$.shared$.config$labkeyUrlBase,
               folderPath="CAVD",
@@ -202,6 +231,7 @@ DataSpaceStudies <- R6Class(
             ) |> setDT()
           )
         )
+
       }
 
       setDatasetNames(private$.datasets)
@@ -231,6 +261,8 @@ DataSpaceStudies <- R6Class(
         )
       }
 
+      private$.dataLoaded <- TRUE
+
     },
 
     #' @description
@@ -258,15 +290,40 @@ DataSpaceStudies <- R6Class(
       attr(datasets, "dsr_type") <- "availableDatasets"
       return(datasets)
     },
-    
+
+    #' @field mabMetadata A data.table of mAbs with metadata found in
+    #' the object.
+    mabMetadata = function(){
+      private$.checkMabData()
+      self$availableMabs
+    },
+
+    #' @field donorMetadata A data.table of donors with metadata
+    #' found in the object.
+    donorMetadata = function(){
+      private$.checkMabData()
+      self$availableDonors
+    },
+
+    #' @field mabMixMetadata A data.table. A table of mAb mixtures
+    #' with metadata found in this DataSpaceMab instance.
+    mabMixMetadata = function() {
+      private$.checkMabData()
+      self$availableMabMixtures
+    },
+
+    #' @field mabMix A data.table. A mapping table of mab_mix_id to mab_id.
+    #' with metadata found in this DataSpaceMab instance.
+    mabMix = function() {
+      private$.checkMabData()
+      private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds]
+    },
+
     #' @field datasets A list of data.table objects containing the
     #' availableDatasets that were loaded.
     datasets = function() {
-      if(all(private$.shared$.availableStudies[study_id %in% private$.studyIds, is.na(data_availability)]))
-        warning("No study data is associated with this object")
-      else if(length(private$.datasets) == 0)
-        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
-      else private$.datasets
+      private$.checkDatasets()
+      private$.datasets
     },
 
     #' @field variableDefinitions A list of data.table objects containing the
@@ -291,9 +348,12 @@ DataSpaceStudies <- R6Class(
 
   private = list(
     .studyIds = character(),
+    .dataAvailable = character(),
+    .dataLoaded = FALSE,
     .publicationIds = character(),
     .mabMixIds = character(),
     .mabIds = character(),
+    .donorIds = character(),
     .availableIntegratedDatasets = data.table(),
     .availableDocuments = data.table(),
     .availableNIDatasets = data.table(),
@@ -325,9 +385,30 @@ DataSpaceStudies <- R6Class(
             _[,.(study_id, dataset_type, assay_identifier, assay_label)]
         },
         private$.shared$.config$labkeyStudyUrlPaths,
-        names(private$.shared$.config$labkeyStudyUrlPaths)) |>
+        names(private$.shared$.config$labkeyStudyUrlPaths)
+        ) |>
         rbindlist() |>
         _[order(study_id, assay_identifier)]
+
+      private$.mabMixIds <- c(
+        private$.mabMixIds,
+        unique(private$.datasets$MAb$mab_mix_id)
+      )
+
+      private$.mabMixIds <- c(
+        private$.mabMixIds,
+        unique(private$.datasets$PKMAB$mab_mix_id)
+      )
+
+      private$.mabIds <- c(
+        private$.mabIds,
+        private$.shared$.mabMix[mab_mix_id %in% private$.mabMixIds, unique(mab_id)]
+      )
+
+      private$.donorIds <- c(
+        private$.donorIds,
+        private$.shared$.donorMabSequence[mab_id %in% private$.mabIds, unique(donor_id)]
+      )
 
     },
     .fetchAvailableNIDatasets = function(){
@@ -399,7 +480,24 @@ DataSpaceStudies <- R6Class(
         setcolorder(c("study_id", colSelect)) |>
         _[study_id %in% private$.studyIds]
 
-    }
+    },
+    .checkMabData = function() {
+      mabsAvailable <- any( c("NAB MAB", "PK MAB") %in% private$.dataAvailable )
+      if( length(private$.dataAvailable) == 0 )
+        warning("No study data is associated with this object")
 
+      else if( !mabsAvailable )
+        warning("No mAb data available for this study.")
+
+      if( mabsAvailable & !private$.dataLoaded )
+        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
+    },
+    .checkDatasets = function(){
+      if( length(private$.dataAvailable) == 0 )
+        warning("No study data is associated with this object")
+
+      else if( length(private$.datasets) == 0 )
+        warning("No datasets loaded. Please run the `loadAvailableDatasets` method")
+    }
   )
 )

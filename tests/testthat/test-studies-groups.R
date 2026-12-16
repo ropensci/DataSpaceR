@@ -69,10 +69,79 @@ test_that("DataSpaceStudies", {
       nrow(c514$availableMabs) == 1
   )
 
+  stu <- con$availableStudies[is.na(data_availability)][1,] |>
+    con$getStudies()
+
+  expect_warning(
+    stu$mabMetadata,
+    "No study data is associated"
+  )
+
+  expect_warning(
+    stu$mabMixMetadata,
+    "No study data is associated"
+  )
+
+  expect_warning(
+    stu$donorMetadata,
+    "No study data is associated"
+  )
+
+  expect_warning(
+    stu$mabMix,
+    "No study data is associated"
+  )
+
+  expect_warning(
+    stu$datasets,
+    "No study data is associated"
+  )
+
+  stu <- con$getStudies("cvd354")
+
+  expect_warning(
+    stu$mabMetadata,
+    "No mAb data available"
+  )
+
+  expect_warning(
+    stu$mabMixMetadata,
+    "No mAb data available"
+  )
+
+  expect_warning(
+    stu$donorMetadata,
+    "No mAb data available"
+  )
+
+  expect_warning(
+    stu$mabMix,
+    "No mAb data available"
+  )
+
+  stu <- con$getStudies("cvd245")
+
+  stu$loadAvailableDatasets()
+
+  expect_true(
+    "mab_mix_name_std" %in% names(stu$datasets[["NABMAb"]])
+  )
+
   stu <- con$availableStudies[study_id %in% c("cvd649", "cvd720", "cvd719")] |>
     con$getStudies()
 
+  expect_warning(
+    stu$mabMetadata,
+    "No datasets loaded"
+  )
+
   stu$loadAvailableDatasets()
+
+  expect_true(
+    "mab_mix_name_std" %in% names(stu$datasets[["PKMAb"]])
+  )
+
+  expect_true(nrow(stu$mabMetadata) != 0)
 
   expect_equal(length(stu$datasets["DEM SUPP"]), 1)
 
