@@ -97,23 +97,38 @@ getNetrc <- function(login, password, onStaging = FALSE) {
   netrc
 }
 
-readNetrc <- function(netrcPath = getNetrc()){
+readNetrc <- function(netrcPath = getNetrc()) {
+  lines <- readLines(netrcPath, warn = FALSE)
+  lines <- lines[!grepl("^[[:space:]]*#", lines)]
 
-  netvals <-
-    readLines(netrcPath) |>
-    grep("^[^#]", x = _, value = T) |>
-    gsub(" +", " ", x = _) |>
-    paste(collapse = " ") |>
-    strsplit(" ") |>
-    unlist()
+  value_keywords <- c("machine", "login", "password", "account")
+  netvals <- character()
+  expect_value <- FALSE
+
+  for (line in lines) {
+    tokens <- strsplit(line, "[[:space:]]+")[[1]]
+    tokens <- tokens[nzchar(tokens)]
+
+    for (tok in tokens) {
+      if (expect_value) {
+        netvals <- c(netvals, tok)
+        expect_value <- FALSE
+      } else if (startsWith(tok, "#")) {
+        break
+      } else {
+        netvals <- c(netvals, tok)
+        expect_value <- tok %in% value_keywords
+      }
+    }
+  }
 
   netnms <- c("machine", "login", "password")
   netvals <- netnms |>
-    lapply( \(.) netvals[which(netvals == .) + 1] )
+    lapply(\(.) netvals[which(netvals == .) + 1])
 
   names(netvals) <- netnms
 
-  if(!Reduce(all, Map(\(nr, len) length(nr) == len, netvals, length(netvals[[1]]))))
+  if (!Reduce(all, Map(\(nr, len) length(nr) == len, netvals, length(netvals[[1]]))))
     stop("Something wrong with the `.netrc` file. See  and `?writeNetrc` and `https://everything.curl.dev/usingcurl/netrc.html`.")
 
   netvals <- netvals |>
